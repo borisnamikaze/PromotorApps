@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Promotor Worksheet</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #1a56db;
+    --primary-dark: #1341a8;
+    --ok: #059669;
+    --warn: #d97706;
+    --err: #dc2626;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+  header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
+  header h1 { margin: 0; font-size: 17px; }
+  header small { opacity: .85; font-size: 12px; }
+  .wrap { padding: 12px; max-width: 640px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
+  input, select, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn { background: var(--primary); color: #fff; border: none; font-weight: 600; margin-top: 14px; cursor: pointer; }
+  .btn:active { background: var(--primary-dark); }
+  .btn-ok { background: var(--ok); }
+  .btn-sec { background: #eef2ff; color: var(--primary); border: 1px solid #c7d2fe; margin-top: 8px; }
+  .status-bar { font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #eff6ff; color: #1e40af; }
+  .status-bar.err { background: #fef2f2; color: var(--err); }
+  .status-bar.ok { background: #ecfdf5; color: var(--ok); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
+  .kpi b { display: block; font-size: 17px; color: var(--primary); }
+  .kpi span { font-size: 10px; color: var(--muted); }
+  .item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item:last-child { border-bottom: none; }
+  .item small { display: block; color: var(--muted); font-size: 11px; }
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #eef2ff; color: var(--primary); text-decoration: none; white-space: nowrap; }
+  .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 12px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tabs button.active { color: var(--primary); border-top: 2px solid var(--primary); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Promotor Worksheet</h1>
+  <small id="subInfo">Sinkron ke tab Daily Report</small>
+</header>
+
+<div class="wrap">
+  <div id="notif" class="status-bar">Memuat data master...</div>
+
+  <!-- TAB 1: INPUT -->
+  <section id="tabInput">
+    <div class="card">
+      <label>Nama Promotor (dari tab MP)</label>
+      <select id="promotor"></select>
+
+      <label>Tanggal</label>
+      <input type="date" id="tanggal" />
+
+      <label>Status Kerja</label>
+      <select id="status">
+        <option value="KERJA">Kerja</option>
+        <option value="OFF">OFF</option>
+        <option value="SAKIT">Sakit</option>
+        <option value="IZIN">Izin</option>
+      </select>
+
+      <div id="kerjaFields">
+        <label>ID BTS / Outlet (auto dari MATRIX atau pilih BTS FOKUS)</label>
+        <input list="btsDataList" id="idBts" placeholder="Ketik / pilih SOR-0039 atau nama konter" />
+        <datalist id="btsDataList"></datalist>
+
+        <div class="row3">
+          <div>
+            <label>Reguler</label>
+            <input type="number" id="reguler" min="0" inputmode="numeric" placeholder="0" />
+          </div>
+          <div>
+            <label>Seeding</label>
+            <input type="number" id="seeding" min="0" inputmode="numeric" placeholder="0" />
+          </div>
+          <div>
+            <label>Topup</label>
+            <input type="number" id="topup" min="0" inputmode="numeric" placeholder="0" />
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" id="btnKirim">Kirim ke Daily Report</button>
+      <button class="btn btn-sec" id="btnSyncQueue">Kirim Antrean Offline (<span id="qCount">0</span>)</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: BTS & JADWAL -->
+  <section id="tabBts" class="hidden">
+    <div class="card">
+      <label>Cari BTS FOKUS (Kecamatan / Kelurahan / ID)</label>
+      <input type="text" id="cariBts" placeholder="Contoh: Kutawaringin, SOR-0022..." />
+      <div id="btsList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: REKAP & WA -->
+  <section id="tabRekap" class="hidden">
+    <div class="kpi-grid">
+      <div class="kpi"><b id="kReg">0</b><span>Reguler</span></div>
+      <div class="kpi"><b id="kSeed">0</b><span>Seeding</span></div>
+      <div class="kpi"><b id="kTop">0</b><span>Topup</span></div>
+      <div class="kpi"><b id="kPct">0%</b><span>% Top-Up</span></div>
+    </div>
+    <div class="card">
+      <button class="btn btn-ok" id="btnCopyWa">Salin Laporan ke WhatsApp</button>
+      <button class="btn btn-sec" id="btnRefresh">Muat Ulang dari Spreadsheet</button>
+      <div id="rekapList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button class="active" data-tab="tabInput">Input Harian</button>
+  <button data-tab="tabBts">BTS & Maps</button>
+  <button data-tab="tabRekap">Rekap & WA</button>
+</nav>
+
+<script>
+const GAS_URL = "TEMPEL_URL_APPS_SCRIPT_DI_SINI";
+const CACHE_KEY = "pw_cache_v1";
+const QUEUE_KEY = "pw_queue_v1";
+
+let APP = { promotors: [], btsList: [], matrix: {}, summary: { totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", perPromotor: [] } };
+
+const $ = id => document.getElementById(id);
+
+function setNotif(msg, type = "") {
+  const el = $("notif");
+  el.textContent = msg;
+  el.className = "status-bar " + type;
+}
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function getQueue() {
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; }
+}
+function saveQueue(q) {
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
+  $("qCount").textContent = q.length;
+}
+
+function renderAll() {
+  // Promotor dropdown (TANPA NIK)
+  const pSel = $("promotor");
+  const prevP = pSel.value || localStorage.getItem("pw_last_promotor") || "";
+  pSel.innerHTML = `<option value="">-- Pilih Promotor --</option>` +
+    APP.promotors.map(p => `<option value="${p.name}">${p.name}${p.salesCode ? " (" + p.salesCode + ")" : ""}</option>`).join("");
+  if (prevP) pSel.value = prevP;
+
+  // Datalist BTS
+  $("btsDataList").innerHTML = APP.btsList.map(b =>
+    `<option value="${b.shortId}">${b.kecamatan} - ${b.kelurahan}</option>`
+  ).join("");
+
+  applyMatrixSuggestion();
+  renderBtsList();
+  renderRekap();
+  $("qCount").textContent = getQueue().length;
+}
+
+function applyMatrixSuggestion() {
+  const pName = ($("promotor").value || "").trim().toUpperCase().replace(/\s+/g, " ");
+  const dt = $("tanggal").value;
+  const dayMap = APP.matrix && APP.matrix[dt];
+  if (pName && dayMap) {
+    const val = dayMap[pName] || "";
+    if (val) {
+      if (val.toUpperCase() === "OFF") {
+        $("status").value = "OFF";
+      } else {
+        $("status").value = "KERJA";
+        $("idBts").value = val.replace(/^JAW-JB-/i, "");
+      }
+      toggleStatusFields();
+    }
+  }
+}
+
+function toggleStatusFields() {
+  const isKerja = $("status").value === "KERJA";
+  $("kerjaFields").classList.toggle("hidden", !isKerja);
+}
+
+function renderBtsList() {
+  const q = ($("cariBts").value || "").toLowerCase();
+  const rows = APP.btsList.filter(b =>
+    (b.id + " " + b.kecamatan + " " + b.kelurahan + " " + b.kota).toLowerCase().includes(q)
+  );
+  $("btsList").innerHTML = rows.length ? rows.map(b => {
+    const lat = b.lat.replace(/\s/g, "");
+    const lng = b.lng.replace(/\s/g, "");
+    const mapUrl = (lat && lng) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.id)}` : "#";
+    return `<div class="item">
+      <div><b>${b.shortId}</b><small>${b.kecamatan}, ${b.kelurahan} • ${b.jenis}</small></div>
+      <a class="badge" href="${mapUrl}">Buka Maps</a>
+    </div>`;
+  }).join("") : `<p style="font-size:13px;color:#6b7280;">Tidak ada BTS yang cocok.</p>`;
+}
+
+function renderRekap() {
+  const s = APP.summary || {};
+  $("kReg").textContent = s.totalReguler || 0;
+  $("kSeed").textContent = s.totalSeeding || 0;
+  $("kTop").textContent = s.totalTopup || 0;
+  $("kPct").textContent = s.topupPct || "0%";
+
+  $("rekapList").innerHTML = (s.perPromotor || []).map(p =>
+    `<div class="item">
+      <div><b>${p.name}</b><small>Topup: ${p.topup}</small></div>
+      <span class="badge">Reg ${p.reguler} • Seed ${p.seeding}</span>
+    </div>`
+  ).join("");
+}
+
+async function fetchInit() {
+  const cached = localStorage.getItem(CACHE_KEY);
+  if (cached) {
+    try { APP = JSON.parse(cached); renderAll(); } catch {}
+  }
+  if (!GAS_URL || GAS_URL.includes("TEMPEL_URL")) {
+    setNotif("Isi GAS_URL di index.html dengan URL Web App Apps Script.", "err");
+    return;
+  }
+  setNotif("Menyinkronkan data dari spreadsheet...");
+  try {
+    const res = await fetch(`${GAS_URL}?action=init`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Gagal memuat");
+    APP = data;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    renderAll();
+    setNotif("Data master & Daily Report tersinkron.", "ok");
+  } catch (e) {
+    setNotif("Mode offline: memakai cache lokal. (" + e.message + ")", "err");
+  }
+}
+
+async function postPayload(payload) {
+  const res = await fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+$("btnKirim").onclick = async () => {
+  const payload = {
+    promotor: $("promotor").value,
+    date: $("tanggal").value,
+    status: $("status").value,
+    idBts: $("idBts").value.trim(),
+    reguler: $("reguler").value || 0,
+    seeding: $("seeding").value || 0,
+    topup: $("topup").value || 0
+  };
+  if (!payload.promotor) return setNotif("Pilih nama promotor terlebih dahulu.", "err");
+  localStorage.setItem("pw_last_promotor", payload.promotor);
+
+  setNotif("Mengirim ke Daily Report...");
+  try {
+    const out = await postPayload(payload);
+    if (!out.ok) throw new Error(out.error || "Gagal simpan");
+    if (out.summary) { APP.summary = out.summary; renderRekap(); }
+    $("reguler").value = ""; $("seeding").value = ""; $("topup").value = "";
+    setNotif(out.message || "Berhasil tersimpan.", "ok");
+  } catch (e) {
+    const q = getQueue();
+    q.push(payload);
+    saveQueue(q);
+    setNotif("Sinyal bermasalah. Data disimpan di antrean offline (" + q.length + ").", "err");
+  }
+};
+
+$("btnSyncQueue").onclick = async () => {
+  const q = getQueue();
+  if (!q.length) return setNotif("Antrean offline kosong.", "ok");
+  const sisa = [];
+  let sukses = 0;
+  for (const item of q) {
+    try {
+      const out = await postPayload(item);
+      if (out.ok) { sukses++; if (out.summary) APP.summary = out.summary; }
+      else sisa.push(item);
+    } catch { sisa.push(item); }
+  }
+  saveQueue(sisa);
+  renderRekap();
+  setNotif(`Sinkron selesai: ${sukses} terkirim, ${sisa.length} tersisa.`, sisa.length ? "err" : "ok");
+};
+
+$("btnCopyWa").onclick = () => {
+  const s = APP.summary || {};
+  const lines = [
+    `*LAPORAN DAILY REPORT PROMOTOR*`,
+    `Tanggal Update: ${todayIso()}`,
+    `Total Reguler: ${s.totalReguler || 0}`,
+    `Total Seeding: ${s.totalSeeding || 0}`,
+    `Total Topup: ${s.totalTopup || 0} (${s.topupPct || "0%"})`,
+    ``,
+    ...((s.perPromotor || []).map(p => `- ${p.name}: Reg ${p.reguler} | Seed ${p.seeding} | Top ${p.topup}`))
+  ];
+  navigator.clipboard.writeText(lines.join("\n"))
+    .then(() => setNotif("Laporan WA disalin!", "ok"))
+    .catch(() => setNotif("Gagal menyalin otomatis.", "err"));
+};
+
+$("btnRefresh").onclick = fetchInit;
+$("promotor").onchange = applyMatrixSuggestion;
+$("tanggal").onchange = applyMatrixSuggestion;
+$("status").onchange = toggleStatusFields;
+$("cariBts").oninput = renderBtsList;
+
+document.querySelectorAll(".tabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["tabInput", "tabBts", "tabRekap"].forEach(id => $(id).classList.toggle("hidden", id !== btn.dataset.tab));
+  };
+});
+
+$("tanggal").value = todayIso();
+fetchInit();
+</script>
+</body>
+</html>
