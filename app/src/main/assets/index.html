@@ -220,9 +220,12 @@ function renderBtsList() {
     (b.id + " " + b.kecamatan + " " + b.kelurahan + " " + b.kota).toLowerCase().includes(q)
   );
   $("btsList").innerHTML = rows.length ? rows.map(b => {
-    const lat = (b.lat || "").replace(/\s/g, "");
-    const lng = (b.lng || "").replace(/\s/g, "");
-    const mapUrl = (lat && lng) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.id)}` : "#";
+    const lat = String(b.lat || "").replace(/\s/g, "");
+    const lng = String(b.lng || "").replace(/\s/g, "");
+    const rawMaps = String(b.mapsUrl || "").trim();
+    const mapUrl = /^https?:\/\//i.test(rawMaps)
+      ? rawMaps
+      : (lat && lng ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + "," + lng)}` : "#");
     return `<div class="item">
       <div><b>${b.shortId}</b><small>${b.kecamatan}, ${b.kelurahan} • ${b.jenis}</small></div>
       <a class="badge" href="${mapUrl}">Buka Maps</a>
