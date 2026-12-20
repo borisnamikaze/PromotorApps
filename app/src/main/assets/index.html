@@ -258,14 +258,14 @@ async function fetchInit() {
   setNotif("Menyinkronkan data dari spreadsheet...");
   try {
     const url = `${cleanUrl}?action=init&t=${Date.now()}`;
-    const res = await fetch(url, {
-      method: "GET",
-      redirect: "follow",
-      credentials: "omit",
-      cache: "no-store"
-    });
-    const text = await res.text();
-    const data = parseGasJson(text, res.status);
+    let text;
+    if (window.AndroidNet) {
+      text = window.AndroidNet.request(url, "GET", "");
+    } else {
+      const res = await fetch(url, { method: "GET", redirect: "follow", cache: "no-store" });
+      text = await res.text();
+    }
+    const data = parseGasJson(text, 200);
     if (!data.ok) throw new Error(data.error || "Gagal memuat");
     APP = data;
     localStorage.setItem(CACHE_KEY, JSON.stringify(data));
@@ -278,16 +278,22 @@ async function fetchInit() {
 
 async function postPayload(payload) {
   const cleanUrl = String(GAS_URL || "").trim();
-  const res = await fetch(`${cleanUrl}?t=${Date.now()}`, {
-    method: "POST",
-    redirect: "follow",
-    credentials: "omit",
-    cache: "no-store",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  const text = await res.text();
-  return parseGasJson(text, res.status);
+  const url = `${cleanUrl}?t=${Date.now()}`;
+  const bodyStr = JSON.stringify(payload);
+  let text;
+  if (window.AndroidNet) {
+    text = window.AndroidNet.request(url, "POST", bodyStr);
+  } else {
+    const res = await fetch(url, {
+      method: "POST",
+      redirect: "follow",
+      cache: "no-store",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: bodyStr
+    });
+    text = await res.text();
+  }
+  return parseGasJson(text, 200);
 }
 
 $("btnKirim").onclick = async () => {
