@@ -31,7 +31,7 @@
   .btn:active { background: var(--primary-dark); }
   .btn-ok { background: var(--ok); }
   .btn-sec { background: #eef2ff; color: var(--primary); border: 1px solid #c7d2fe; margin-top: 8px; }
-  .status-bar { font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #eff6ff; color: #1e40af; }
+  .status-bar { font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #eff6ff; color: #1e40af; word-break: break-word; }
   .status-bar.err { background: #fef2f2; color: var(--err); }
   .status-bar.ok { background: #ecfdf5; color: var(--ok); }
   .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
@@ -136,7 +136,12 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbwbb7VFINYjLWXSMTjAaGjZ
 const CACHE_KEY = "pw_cache_v1";
 const QUEUE_KEY = "pw_queue_v1";
 
-let APP = { promotors: [], btsList: [], matrix: {}, summary: { totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", perPromotor: [] } };
+let APP = {
+  promotors: [],
+  btsList: [],
+  matrix: {},
+  summary: { totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", perPromotor: [] }
+};
 
 const $ = id => document.getElementById(id);
 
@@ -154,20 +159,28 @@ function todayIso() {
 function getQueue() {
   try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; }
 }
+
 function saveQueue(q) {
   localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
   $("qCount").textContent = q.length;
 }
 
+function parseGasJson(text, status) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const preview = String(text || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+    throw new Error("Respon bukan JSON (" + status + "): " + preview);
+  }
+}
+
 function renderAll() {
-  // Promotor dropdown (TANPA NIK)
   const pSel = $("promotor");
   const prevP = pSel.value || localStorage.getItem("pw_last_promotor") || "";
   pSel.innerHTML = `<option value="">-- Pilih Promotor --</option>` +
     APP.promotors.map(p => `<option value="${p.name}">${p.name}${p.salesCode ? " (" + p.salesCode + ")" : ""}</option>`).join("");
   if (prevP) pSel.value = prevP;
 
-  // Datalist BTS
   $("btsDataList").innerHTML = APP.btsList.map(b =>
     `<option value="${b.shortId}">${b.kecamatan} - ${b.kelurahan}</option>`
   ).join("");
@@ -207,8 +220,8 @@ function renderBtsList() {
     (b.id + " " + b.kecamatan + " " + b.kelurahan + " " + b.kota).toLowerCase().includes(q)
   );
   $("btsList").innerHTML = rows.length ? rows.map(b => {
-    const lat = b.lat.replace(/\s/g, "");
-    const lng = b.lng.replace(/\s/g, "");
+    const lat = (b.lat || "").replace(/\s/g, "");
+    const lng = (b.lng || "").replace(/\s/g, "");
     const mapUrl = (lat && lng) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.id)}` : "#";
     return `<div class="item">
       <div><b>${b.shortId}</b><small>${b.kecamatan}, ${b.kelurahan} • ${b.jenis}</small></div>
@@ -237,14 +250,22 @@ async function fetchInit() {
   if (cached) {
     try { APP = JSON.parse(cached); renderAll(); } catch {}
   }
-  if (!GAS_URL || GAS_URL.includes("TEMPEL_URL")) {
+  const cleanUrl = String(GAS_URL || "").trim();
+  if (!cleanUrl || cleanUrl.includes("TEMPEL_URL")) {
     setNotif("Isi GAS_URL di index.html dengan URL Web App Apps Script.", "err");
     return;
   }
   setNotif("Menyinkronkan data dari spreadsheet...");
   try {
-    const res = await fetch(`${GAS_URL}?action=init`);
-    const data = await res.json();
+    const url = `${cleanUrl}?action=init&t=${Date.now()}`;
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      credentials: "omit",
+      cache: "no-store"
+    });
+    const text = await res.text();
+    const data = parseGasJson(text, res.status);
     if (!data.ok) throw new Error(data.error || "Gagal memuat");
     APP = data;
     localStorage.setItem(CACHE_KEY, JSON.stringify(data));
@@ -256,12 +277,17 @@ async function fetchInit() {
 }
 
 async function postPayload(payload) {
-  const res = await fetch(GAS_URL, {
+  const cleanUrl = String(GAS_URL || "").trim();
+  const res = await fetch(`${cleanUrl}?t=${Date.now()}`, {
     method: "POST",
+    redirect: "follow",
+    credentials: "omit",
+    cache: "no-store",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
-  return await res.json();
+  const text = await res.text();
+  return parseGasJson(text, res.status);
 }
 
 $("btnKirim").onclick = async () => {
@@ -288,7 +314,7 @@ $("btnKirim").onclick = async () => {
     const q = getQueue();
     q.push(payload);
     saveQueue(q);
-    setNotif("Sinyal bermasalah. Data disimpan di antrean offline (" + q.length + ").", "err");
+    setNotif("Sinyal bermasalah. Data disimpan di antrean offline (" + q.length + "). " + e.message, "err");
   }
 };
 
