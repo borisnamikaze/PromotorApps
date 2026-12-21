@@ -18,7 +18,7 @@
     --border: #e5e7eb;
   }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
   header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; }
   header h1 { margin: 0; font-size: 17px; }
   header small { opacity: .85; font-size: 12px; }
@@ -26,24 +26,36 @@
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
   input, select, button { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+  button:disabled { opacity: .6; cursor: not-allowed; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .btn { background: var(--primary); color: #fff; border: none; font-weight: 600; margin-top: 14px; cursor: pointer; }
+  .btn { background: var(--primary); color: #fff; border: none; font-weight: 600; margin-top: 12px; cursor: pointer; }
   .btn:active { background: var(--primary-dark); }
   .btn-ok { background: var(--ok); }
+  .btn-warn { background: var(--warn); }
+  .btn-err { background: var(--err); }
   .btn-sec { background: #eef2ff; color: var(--primary); border: 1px solid #c7d2fe; margin-top: 8px; }
+  .btn-sm { width: auto; padding: 5px 10px; font-size: 11px; margin-top: 0; border-radius: 99px; font-weight: 600; border: none; cursor: pointer; }
   .status-bar { font-size: 12px; padding: 8px 10px; border-radius: 8px; margin-bottom: 10px; background: #eff6ff; color: #1e40af; word-break: break-word; }
   .status-bar.err { background: #fef2f2; color: var(--err); }
   .status-bar.ok { background: #ecfdf5; color: var(--ok); }
-  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .status-bar.warn { background: #fffbeb; color: #92400e; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
   .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-align: center; }
   .kpi b { display: block; font-size: 17px; color: var(--primary); }
   .kpi span { font-size: 10px; color: var(--muted); }
   .item { padding: 10px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .item:last-child { border-bottom: none; }
-  .item small { display: block; color: var(--muted); font-size: 11px; }
-  .badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; background: #eef2ff; color: var(--primary); text-decoration: none; white-space: nowrap; }
-  .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); }
-  .tabs button { border: none; background: none; border-radius: 0; padding: 12px 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .item small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .badge { font-size: 11px; padding: 4px 9px; border-radius: 99px; background: #eef2ff; color: var(--primary); text-decoration: none; white-space: nowrap; border: none; cursor: pointer; font-weight: 600; }
+  .badge-ok { background: #ecfdf5; color: var(--ok); }
+  .badge-warn { background: #fffbeb; color: var(--warn); }
+  .badge-err { background: #fef2f2; color: var(--err); }
+  .sec-title { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: var(--text); }
+  .mdn-draft { background: #f9fafb; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px; margin-top: 8px; }
+  .tabs { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; }
+  .tabs button { border: none; background: none; border-radius: 0; padding: 11px 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
   .tabs button.active { color: var(--primary); border-top: 2px solid var(--primary); }
   .hidden { display: none; }
 </style>
@@ -51,20 +63,22 @@
 <body>
 <header>
   <h1>Promotor Worksheet</h1>
-  <small id="subInfo">Sinkron ke tab Daily Report</small>
+  <small id="subInfo">Sinkron Daily Report &amp; Logbook MDN</small>
 </header>
 
 <div class="wrap">
   <div id="notif" class="status-bar">Memuat data master...</div>
 
-  <!-- TAB 1: INPUT -->
+  <!-- TAB 1: INPUT HARIAN -->
   <section id="tabInput">
     <div class="card">
-      <label>Nama Promotor (dari tab MP)</label>
+      <label>Nama Promotor (tab MP)</label>
       <select id="promotor"></select>
 
       <label>Tanggal</label>
       <input type="date" id="tanggal" />
+
+      <div id="existingInfo" class="status-bar warn hidden" style="margin-top:8px;margin-bottom:0;"></div>
 
       <label>Status Kerja</label>
       <select id="status">
@@ -75,7 +89,7 @@
       </select>
 
       <div id="kerjaFields">
-        <label>ID BTS / Outlet (auto dari MATRIX atau pilih BTS FOKUS)</label>
+        <label>ID BTS / Outlet (auto dari MATRIX atau pilih BTS &amp; Maps)</label>
         <input list="btsDataList" id="idBts" placeholder="Ketik / pilih SOR-0039 atau nama konter" />
         <datalist id="btsDataList"></datalist>
 
@@ -93,56 +107,144 @@
             <input type="number" id="topup" min="0" inputmode="numeric" placeholder="0" />
           </div>
         </div>
+
+        <div class="mdn-draft">
+          <div class="sec-title" style="margin-bottom:4px;">Opsional: Input MDN Terjual (masuk Logbook)</div>
+          <input type="tel" id="inMdn" placeholder="MDN terjual (08...)" style="margin-bottom:6px;" />
+          <div class="row2">
+            <input type="text" id="inCustName" placeholder="Nama pelanggan" />
+            <input type="tel" id="inCustWa" placeholder="No. WA (08...)" />
+          </div>
+          <button type="button" class="btn btn-sec" id="btnAddDraftMdn" style="margin-top:8px;padding:8px;">+ Tambah ke Daftar MDN</button>
+          <div id="draftMdnList"></div>
+        </div>
       </div>
 
       <button class="btn" id="btnKirim">Kirim ke Daily Report</button>
       <button class="btn btn-sec" id="btnSyncQueue">Kirim Antrean Offline (<span id="qCount">0</span>)</button>
+      <div id="queueList" style="margin-top:8px;"></div>
     </div>
   </section>
 
-  <!-- TAB 2: BTS & JADWAL -->
+  <!-- TAB 2: LOGBOOK MDN -->
+  <section id="tabLogbook" class="hidden">
+    <div class="card">
+      <div class="sec-title">Tambah Logbook MDN Langsung</div>
+      <input type="tel" id="lbMdn" placeholder="MDN terjual (08...)" style="margin-bottom:6px;" />
+      <div class="row2" style="margin-bottom:6px;">
+        <input type="text" id="lbNama" placeholder="Nama pelanggan" />
+        <input type="tel" id="lbWa" placeholder="No. WA pelanggan (08...)" />
+      </div>
+      <button class="btn" id="btnSaveLogbook" style="margin-top:4px;">Simpan ke Logbook MDN</button>
+    </div>
+
+    <div class="card">
+      <label style="margin-top:0;">Cari Konsumen / MDN / Promotor</label>
+      <input type="text" id="cariLogbook" placeholder="Ketik nama, MDN, atau WA..." />
+      <div id="logbookList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BTS & MAPS -->
   <section id="tabBts" class="hidden">
     <div class="card">
-      <label>Cari BTS FOKUS (Kecamatan / Kelurahan / ID)</label>
-      <input type="text" id="cariBts" placeholder="Contoh: Kutawaringin, SOR-0022..." />
+      <label style="margin-top:0;">Cari BTS FOKUS / Outlet</label>
+      <input type="text" id="cariBts" placeholder="Contoh: Kutawaringin, SOR-0022, ANJANI..." />
       <div id="btsList"></div>
     </div>
   </section>
 
-  <!-- TAB 3: REKAP & WA -->
+  <!-- TAB 4: REKAP & WA -->
   <section id="tabRekap" class="hidden">
-    <div class="kpi-grid">
-      <div class="kpi"><b id="kReg">0</b><span>Reguler</span></div>
-      <div class="kpi"><b id="kSeed">0</b><span>Seeding</span></div>
-      <div class="kpi"><b id="kTop">0</b><span>Topup</span></div>
-      <div class="kpi"><b id="kPct">0%</b><span>% Top-Up</span></div>
+    <div class="card" style="padding:10px 14px;">
+      <label style="margin-top:0;">Tanggal Laporan Harian</label>
+      <input type="date" id="rekapTanggal" />
     </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><b id="dReg">0</b><span>Reg Hari Ini</span></div>
+      <div class="kpi"><b id="dSeed">0</b><span>Seed Hari Ini</span></div>
+      <div class="kpi"><b id="dTop">0</b><span>Topup Hari Ini</span></div>
+      <div class="kpi"><b id="dPct">0%</b><span>% Top-Up</span></div>
+    </div>
+
     <div class="card">
-      <button class="btn btn-ok" id="btnCopyWa">Salin Laporan ke WhatsApp</button>
+      <div class="sec-title">Salin &amp; Kirim Laporan ke WhatsApp</div>
+      <div class="row2">
+        <button class="btn btn-ok" id="btnCopyHarian" style="margin-top:4px;">Salin Harian</button>
+        <button class="btn btn-warn" id="btnCopyTotal" style="margin-top:4px;">Salin Total</button>
+      </div>
+      <button class="btn btn-sec" id="btnShareWaHarian">Kirim Laporan Harian ke WA</button>
       <button class="btn btn-sec" id="btnRefresh">Muat Ulang dari Spreadsheet</button>
-      <div id="rekapList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Status Lapor Harian (<span id="lblDailyDate">-</span>)</div>
+      <div id="belumLaporBox" class="status-bar err hidden"></div>
+      <div id="harianList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Total Bulanan (<span id="lblTotalSummary">0 Reg • 0 Seed • 0 Top</span>)</div>
+      <div id="rekapList"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Kelola Promotor (Khusus SPV / Admin)</div>
+
+      <div id="mpLockBox">
+        <div class="row2">
+          <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Masukkan PIN Admin" />
+          <button type="button" class="btn" id="btnUnlockMp" style="margin-top:0;">Buka Kunci</button>
+        </div>
+      </div>
+
+      <div id="mpAdminArea" class="hidden">
+        <input type="hidden" id="mpOldName" />
+        <input type="text" id="mpName" placeholder="Nama lengkap promotor" style="margin-bottom:6px;" />
+        <div class="row2" style="margin-bottom:6px;">
+          <input type="text" id="mpHarpa" placeholder="User Harpa (TRAD...)" />
+          <input type="text" id="mpSalesCode" placeholder="Sales Code (FL-...)" />
+        </div>
+        <div class="row2">
+          <button type="button" class="btn" id="btnSavePromotor" style="margin-top:4px;">Tambah / Simpan</button>
+          <button type="button" class="btn btn-sec" id="btnResetPromotor" style="margin-top:4px;">Batal Edit</button>
+        </div>
+        <button type="button" class="btn btn-sec" id="btnLockMp" style="margin-top:6px;">Kunci Kembali</button>
+        <div id="mpList" style="margin-top:8px;"></div>
+      </div>
     </div>
   </section>
 </div>
 
 <nav class="tabs">
-  <button class="active" data-tab="tabInput">Input Harian</button>
-  <button data-tab="tabBts">BTS & Maps</button>
-  <button data-tab="tabRekap">Rekap & WA</button>
+  <button class="active" data-tab="tabInput">Input</button>
+  <button data-tab="tabLogbook">Logbook</button>
+  <button data-tab="tabBts">BTS &amp; Maps</button>
+  <button data-tab="tabRekap">Rekap &amp; WA</button>
 </nav>
 
 <script>
 const GAS_URL = "https://script.google.com/macros/s/AKfycbwbb7VFINYjLWXSMTjAaGjZc3LqScG7BK9VxKhyBSFEevsPv6u4kaYl4znt8NjVkgH2Lw/exec";
-const CACHE_KEY = "pw_cache_v1";
+const CACHE_KEY = "pw_cache_v2";
 const QUEUE_KEY = "pw_queue_v1";
 
 let APP = {
   promotors: [],
   btsList: [],
   matrix: {},
-  summary: { totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", perPromotor: [] }
+  existingRecords: {},
+  logbook: [],
+  summary: {
+    targetDate: "",
+    totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%",
+    perPromotor: [],
+    daily: { date: "", totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", sudahLapor: [], belumLapor: [], izinOff: [] }
+  }
 };
 
+let draftMdn = [];
+let adminPin = sessionStorage.getItem("pw_admin_pin") || "";
 const $ = id => document.getElementById(id);
 
 function setNotif(msg, type = "") {
@@ -156,14 +258,69 @@ function todayIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function normName(s) {
+  return String(s || "").trim().toUpperCase().replace(/\s+/g, " ");
+}
+
+function normalizeWa(num) {
+  let s = String(num || "").replace(/[^0-9]/g, "");
+  if (s.startsWith("0")) s = "62" + s.slice(1);
+  else if (s.startsWith("8")) s = "62" + s;
+  return s;
+}
+
+function copyTextSafe(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  }
+  return fallbackCopy(text);
+}
+
+function fallbackCopy(text) {
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error("Gagal salin"));
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
 function getQueue() {
   try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; }
 }
 
 function saveQueue(q) {
   localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-  $("qCount").textContent = q.length;
+  renderQueue();
 }
+
+function renderQueue() {
+  const q = getQueue();
+  $("qCount").textContent = q.length;
+  $("queueList").innerHTML = q.map((item, idx) =>
+    `<div class="item">
+      <div><b>${item.promotor}</b> (${item.date})<small>${item.status} • ${item.idBts || "-"} • R${item.reguler || 0}/S${item.seeding || 0}/T${item.topup || 0}</small></div>
+      <button type="button" class="btn-sm badge-err" onclick="hapusAntrean(${idx})">Hapus</button>
+    </div>`
+  ).join("");
+}
+
+window.hapusAntrean = idx => {
+  const q = getQueue();
+  q.splice(idx, 1);
+  saveQueue(q);
+  setNotif("Item antrean offline dihapus.", "ok");
+};
 
 function parseGasJson(text, status) {
   try {
@@ -182,30 +339,48 @@ function renderAll() {
   if (prevP) pSel.value = prevP;
 
   $("btsDataList").innerHTML = APP.btsList.map(b =>
-    `<option value="${b.shortId}">${b.kecamatan} - ${b.kelurahan}</option>`
+    `<option value="${b.shortId}">${[b.kecamatan, b.kelurahan].filter(Boolean).join(" - ")}</option>`
   ).join("");
 
   applyMatrixSuggestion();
+  checkExistingData();
   renderBtsList();
+  renderLogbook();
   renderRekap();
-  $("qCount").textContent = getQueue().length;
+  renderQueue();
+  updateMpLockUI();
 }
 
 function applyMatrixSuggestion() {
-  const pName = ($("promotor").value || "").trim().toUpperCase().replace(/\s+/g, " ");
+  const pName = normName($("promotor").value);
   const dt = $("tanggal").value;
   const dayMap = APP.matrix && APP.matrix[dt];
-  if (pName && dayMap) {
-    const val = dayMap[pName] || "";
-    if (val) {
-      if (val.toUpperCase() === "OFF") {
-        $("status").value = "OFF";
-      } else {
-        $("status").value = "KERJA";
-        $("idBts").value = val.replace(/^JAW-JB-/i, "");
-      }
-      toggleStatusFields();
+  if (pName && dayMap && dayMap[pName]) {
+    const val = dayMap[pName];
+    if (val.toUpperCase() === "OFF") {
+      $("status").value = "OFF";
+    } else {
+      $("status").value = "KERJA";
+      $("idBts").value = val.replace(/^JAW-JB-/i, "");
     }
+    toggleStatusFields();
+  }
+}
+
+function checkExistingData() {
+  const pName = normName($("promotor").value);
+  const dt = $("tanggal").value;
+  const box = $("existingInfo");
+  const rec = APP.existingRecords && APP.existingRecords[dt] && APP.existingRecords[dt][pName];
+  if (rec) {
+    box.classList.remove("hidden");
+    if (rec.status === "KERJA") {
+      box.textContent = `Sudah ada laporan ${dt}: ${rec.idBts || "-"} • Reg ${rec.reguler} • Seed ${rec.seeding} • Top ${rec.topup}. Mengirim ulang akan menimpa data ini.`;
+    } else {
+      box.textContent = `Sudah ada laporan ${dt}: status ${rec.status}. Mengirim ulang akan menimpa data ini.`;
+    }
+  } else {
+    box.classList.add("hidden");
   }
 }
 
@@ -213,6 +388,20 @@ function toggleStatusFields() {
   const isKerja = $("status").value === "KERJA";
   $("kerjaFields").classList.toggle("hidden", !isKerja);
 }
+
+function renderDraftMdn() {
+  $("draftMdnList").innerHTML = draftMdn.map((m, idx) =>
+    `<div class="item" style="padding:6px 0;">
+      <div><b>${m.mdn}</b><small>${m.namaPelanggan} • ${m.noWa}</small></div>
+      <button type="button" class="btn-sm badge-err" onclick="hapusDraftMdn(${idx})">Hapus</button>
+    </div>`
+  ).join("");
+}
+
+window.hapusDraftMdn = idx => {
+  draftMdn.splice(idx, 1);
+  renderDraftMdn();
+};
 
 function renderBtsList() {
   const q = ($("cariBts").value || "").toLowerCase();
@@ -226,20 +415,95 @@ function renderBtsList() {
     const mapUrl = /^https?:\/\//i.test(rawMaps)
       ? rawMaps
       : (lat && lng ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + "," + lng)}` : "#");
+    const desc = [b.kecamatan, b.kelurahan, b.jenis].filter(Boolean).join(" • ") || b.kota || "Outlet";
     return `<div class="item">
-      <div><b>${b.shortId}</b><small>${b.kecamatan}, ${b.kelurahan} • ${b.jenis}</small></div>
-      <a class="badge" href="${mapUrl}">Buka Maps</a>
+      <div><b>${b.shortId}</b><small>${desc}</small></div>
+      <div class="actions">
+        <button type="button" class="badge badge-ok" onclick="pilihBts('${b.shortId.replace(/'/g, "\\'")}')">Pilih</button>
+        <a class="badge" href="${mapUrl}">Buka Maps</a>
+      </div>
     </div>`;
   }).join("") : `<p style="font-size:13px;color:#6b7280;">Tidak ada BTS yang cocok.</p>`;
 }
 
+window.pilihBts = shortId => {
+  $("status").value = "KERJA";
+  toggleStatusFields();
+  $("idBts").value = shortId;
+  switchTab("tabInput");
+  setNotif(`BTS/Outlet dipilih: ${shortId}`, "ok");
+};
+
+function renderLogbook() {
+  const q = ($("cariLogbook").value || "").toLowerCase();
+  const rows = (APP.logbook || []).filter(l =>
+    (l.mdn + " " + l.namaPelanggan + " " + l.noWa + " " + l.promotor + " " + l.idBts).toLowerCase().includes(q)
+  );
+  $("logbookList").innerHTML = rows.length ? rows.map(l => {
+    const wa = normalizeWa(l.noWa);
+    const msg = encodeURIComponent(
+      `Halo Kak ${l.namaPelanggan}, terima kasih sudah membeli nomor ${l.mdn}${l.tanggal ? " pada " + l.tanggal : ""}. Jangan lupa isi ulang pulsa/paket datanya agar kartu tetap aktif dan layanan makin lancar ya!`
+    );
+    const isDone = String(l.statusPengingat).toUpperCase() === "SUDAH";
+    return `<div class="item">
+      <div>
+        <b>${l.mdn} — ${l.namaPelanggan}</b>
+        <small>${l.tanggal || "-"} • ${l.promotor || "-"} • WA: ${l.noWa}</small>
+        <small>${isDone ? "Sudah diingatkan (" + (l.terakhirDiingatkan || "") + ")" : "Belum diingatkan"}</small>
+      </div>
+      <div class="actions">
+        <a class="badge badge-ok" href="https://wa.me/${wa}?text=${msg}" onclick="tandaiDiingatkan('${l.id}')">Ingatkan WA</a>
+      </div>
+    </div>`;
+  }).join("") : `<p style="font-size:13px;color:#6b7280;">Belum ada data logbook MDN.</p>`;
+}
+
+window.tandaiDiingatkan = async id => {
+  try {
+    const out = await postPayload({ action: "mark_reminded", id });
+    if (out.ok && out.logbook) {
+      APP.logbook = out.logbook;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+      renderLogbook();
+    }
+  } catch {}
+};
+
 function renderRekap() {
   const s = APP.summary || {};
-  $("kReg").textContent = s.totalReguler || 0;
-  $("kSeed").textContent = s.totalSeeding || 0;
-  $("kTop").textContent = s.totalTopup || 0;
-  $("kPct").textContent = s.topupPct || "0%";
+  const d = s.daily || { date: $("rekapTanggal").value || todayIso(), totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", sudahLapor: [], belumLapor: [], izinOff: [] };
 
+  $("lblDailyDate").textContent = d.date || todayIso();
+  $("dReg").textContent = d.totalReguler || 0;
+  $("dSeed").textContent = d.totalSeeding || 0;
+  $("dTop").textContent = d.totalTopup || 0;
+  $("dPct").textContent = d.topupPct || "0%";
+
+  const belumBox = $("belumLaporBox");
+  if (d.belumLapor && d.belumLapor.length) {
+    belumBox.classList.remove("hidden");
+    belumBox.textContent = `Belum Lapor (${d.belumLapor.length}): ${d.belumLapor.join(", ")}`;
+  } else {
+    belumBox.classList.add("hidden");
+  }
+
+  const harianRows = [
+    ...(d.sudahLapor || []).map(p =>
+      `<div class="item">
+        <div><b>${p.name}</b><small>${p.idBts || "-"} • Topup: ${p.topup}</small></div>
+        <span class="badge badge-ok">R ${p.reguler} • S ${p.seeding}</span>
+      </div>`
+    ),
+    ...(d.izinOff || []).map(p =>
+      `<div class="item">
+        <div><b>${p.name}</b><small>Status Harian</small></div>
+        <span class="badge badge-warn">${p.status}</span>
+      </div>`
+    )
+  ];
+  $("harianList").innerHTML = harianRows.length ? harianRows.join("") : `<p style="font-size:13px;color:#6b7280;">Belum ada laporan masuk di tanggal ini.</p>`;
+
+  $("lblTotalSummary").textContent = `${s.totalReguler || 0} Reg • ${s.totalSeeding || 0} Seed • ${s.totalTopup || 0} Top (${s.topupPct || "0%"})`;
   $("rekapList").innerHTML = (s.perPromotor || []).map(p =>
     `<div class="item">
       <div><b>${p.name}</b><small>Topup: ${p.topup}</small></div>
@@ -248,23 +512,153 @@ function renderRekap() {
   ).join("");
 }
 
-async function fetchInit() {
+function renderMpList() {
+  $("mpList").innerHTML = (APP.promotors || []).map((p, idx) =>
+    `<div class="item">
+      <div><b>${p.name}</b><small>${p.harpa || "-"} • ${p.salesCode || "-"}</small></div>
+      <div class="actions">
+        <button type="button" class="badge badge-warn" onclick="mulaiEditMp(${idx})">Edit</button>
+        <button type="button" class="badge badge-err" onclick="hapusMp(${idx})">Hapus</button>
+      </div>
+    </div>`
+  ).join("");
+}
+
+function updateMpLockUI() {
+  const unlocked = !!adminPin;
+  $("mpLockBox").classList.toggle("hidden", unlocked);
+  $("mpAdminArea").classList.toggle("hidden", !unlocked);
+  if (unlocked) renderMpList();
+}
+
+window.mulaiEditMp = idx => {
+  const p = APP.promotors[idx];
+  if (!p) return;
+  $("mpOldName").value = p.name;
+  $("mpName").value = p.name;
+  $("mpHarpa").value = p.harpa || "";
+  $("mpSalesCode").value = p.salesCode || "";
+  $("btnSavePromotor").textContent = "Simpan Perubahan";
+};
+
+window.hapusMp = async idx => {
+  const p = APP.promotors[idx];
+  if (!p || !confirm(`Hapus promotor ${p.name} dari tab MP?`)) return;
+  try {
+    const out = await postPayload({ action: "delete_promotor", name: p.name, adminPin });
+    if (!out.ok) throw new Error(out.error || "Gagal hapus");
+    APP.promotors = out.promotors;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+    renderAll();
+    setNotif(out.message, "ok");
+  } catch (e) { setNotif(e.message, "err"); }
+};
+
+$("btnUnlockMp").onclick = async () => {
+  const pin = $("adminPinInput").value.trim();
+  if (!pin) return setNotif("Masukkan PIN Admin terlebih dahulu.", "err");
+  const btn = $("btnUnlockMp");
+  btn.disabled = true;
+  try {
+    const out = await postPayload({ action: "verify_admin", adminPin: pin });
+    if (!out.ok) throw new Error(out.error || "PIN salah");
+    adminPin = pin;
+    sessionStorage.setItem("pw_admin_pin", pin);
+    $("adminPinInput").value = "";
+    updateMpLockUI();
+    setNotif("Mode Admin aktif.", "ok");
+  } catch (e) {
+    setNotif(e.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+$("btnLockMp").onclick = () => {
+  adminPin = "";
+  sessionStorage.removeItem("pw_admin_pin");
+  $("btnResetPromotor").click();
+  updateMpLockUI();
+  setNotif("Kelola Promotor dikunci kembali.", "ok");
+};
+
+$("btnResetPromotor").onclick = () => {
+  $("mpOldName").value = "";
+  $("mpName").value = "";
+  $("mpHarpa").value = "";
+  $("mpSalesCode").value = "";
+  $("btnSavePromotor").textContent = "Tambah / Simpan";
+};
+
+$("btnSavePromotor").onclick = async () => {
+  const oldName = $("mpOldName").value.trim();
+  const payload = {
+    action: oldName ? "edit_promotor" : "add_promotor",
+    adminPin,
+    oldName: oldName,
+    name: $("mpName").value.trim(),
+    harpa: $("mpHarpa").value.trim(),
+    salesCode: $("mpSalesCode").value.trim()
+  };
+  if (!payload.name) return setNotif("Nama promotor wajib diisi.", "err");
+  try {
+    const out = await postPayload(payload);
+    if (!out.ok) throw new Error(out.error || "Gagal simpan promotor");
+    APP.promotors = out.promotors;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+    $("btnResetPromotor").click();
+    renderAll();
+    setNotif(out.message, "ok");
+  } catch (e) { setNotif(e.message, "err"); }
+};
+
+function buildWaHarianText() {
+  const d = (APP.summary && APP.summary.daily) || {};
+  const lines = [
+    `*LAPORAN HARIAN PROMOTOR*`,
+    `Tanggal: ${d.date || $("rekapTanggal").value || todayIso()}`,
+    `Reguler: ${d.totalReguler || 0} | Seeding: ${d.totalSeeding || 0} | Topup: ${d.totalTopup || 0} (${d.topupPct || "0%"})`,
+    ``,
+    `*Sudah Lapor (${(d.sudahLapor || []).length}):*`,
+    ...((d.sudahLapor || []).map(p => `- ${p.name} (${p.idBts || "-"}): R ${p.reguler} | S ${p.seeding} | T ${p.topup}`)),
+  ];
+  if (d.izinOff && d.izinOff.length) {
+    lines.push(``, `*OFF / Sakit / Izin (${d.izinOff.length}):*`);
+    d.izinOff.forEach(p => lines.push(`- ${p.name}: ${p.status}`));
+  }
+  if (d.belumLapor && d.belumLapor.length) {
+    lines.push(``, `*Belum Lapor (${d.belumLapor.length}):*`);
+    d.belumLapor.forEach(nm => lines.push(`- ${nm}`));
+  }
+  return lines.join("\n");
+}
+
+function buildWaTotalText() {
+  const s = APP.summary || {};
+  const lines = [
+    `*REKAP TOTAL DAILY REPORT PROMOTOR*`,
+    `Update: ${todayIso()}`,
+    `Total Reguler: ${s.totalReguler || 0}`,
+    `Total Seeding: ${s.totalSeeding || 0}`,
+    `Total Topup: ${s.totalTopup || 0} (${s.topupPct || "0%"})`,
+    ``,
+    ...((s.perPromotor || []).map(p => `- ${p.name}: Reg ${p.reguler} | Seed ${p.seeding} | Top ${p.topup}`))
+  ];
+  return lines.join("\n");
+}
+
+async function fetchInit(customDate) {
   const cached = localStorage.getItem(CACHE_KEY);
-  if (cached) {
+  if (cached && !APP.promotors.length) {
     try { APP = JSON.parse(cached); renderAll(); } catch {}
   }
-  const cleanUrl = String(GAS_URL || "").trim();
-  if (!cleanUrl || cleanUrl.includes("TEMPEL_URL")) {
-    setNotif("Isi GAS_URL di index.html dengan URL Web App Apps Script.", "err");
-    return;
-  }
+  const dt = customDate || $("rekapTanggal").value || todayIso();
   setNotif("Menyinkronkan data dari spreadsheet...");
   try {
-    const url = `${cleanUrl}?action=init&t=${Date.now()}`;
+    const url = `${GAS_URL}?action=init&date=${encodeURIComponent(dt)}&t=${Date.now()}`;
     let text;
-    if (window.AndroidNet) {
-      text = window.AndroidNet.request(url, "GET", "");
-    } else {
+    if (window.AndroidNet) text = window.AndroidNet.request(url, "GET", "");
+    else {
       const res = await fetch(url, { method: "GET", redirect: "follow", cache: "no-store" });
       text = await res.text();
     }
@@ -273,20 +667,38 @@ async function fetchInit() {
     APP = data;
     localStorage.setItem(CACHE_KEY, JSON.stringify(data));
     renderAll();
-    setNotif("Data master & Daily Report tersinkron.", "ok");
+    setNotif("Data master, Daily Report & Logbook tersinkron.", "ok");
   } catch (e) {
     setNotif("Mode offline: memakai cache lokal. (" + e.message + ")", "err");
   }
 }
 
+async function fetchSummaryByDate(dt) {
+  try {
+    const url = `${GAS_URL}?action=summary&date=${encodeURIComponent(dt)}&t=${Date.now()}`;
+    let text;
+    if (window.AndroidNet) text = window.AndroidNet.request(url, "GET", "");
+    else {
+      const res = await fetch(url, { method: "GET", redirect: "follow", cache: "no-store" });
+      text = await res.text();
+    }
+    const data = parseGasJson(text, 200);
+    if (data.ok && data.summary) {
+      APP.summary = data.summary;
+      if (data.existingRecords) APP.existingRecords = data.existingRecords;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+      renderRekap();
+      checkExistingData();
+    }
+  } catch {}
+}
+
 async function postPayload(payload) {
-  const cleanUrl = String(GAS_URL || "").trim();
-  const url = `${cleanUrl}?t=${Date.now()}`;
+  const url = `${GAS_URL}?t=${Date.now()}`;
   const bodyStr = JSON.stringify(payload);
   let text;
-  if (window.AndroidNet) {
-    text = window.AndroidNet.request(url, "POST", bodyStr);
-  } else {
+  if (window.AndroidNet) text = window.AndroidNet.request(url, "POST", bodyStr);
+  else {
     const res = await fetch(url, {
       method: "POST",
       redirect: "follow",
@@ -299,83 +711,172 @@ async function postPayload(payload) {
   return parseGasJson(text, 200);
 }
 
+$("btnAddDraftMdn").onclick = () => {
+  const mdn = $("inMdn").value.trim();
+  const namaPelanggan = $("inCustName").value.trim();
+  const noWa = $("inCustWa").value.trim();
+  if (!mdn || !namaPelanggan || !noWa) return setNotif("Lengkapi MDN, nama pelanggan, dan no. WA.", "err");
+  draftMdn.push({ mdn, namaPelanggan, noWa });
+  $("inMdn").value = ""; $("inCustName").value = ""; $("inCustWa").value = "";
+  renderDraftMdn();
+  setNotif(`MDN ${mdn} ditambahkan ke daftar kirim.`, "ok");
+};
+
 $("btnKirim").onclick = async () => {
+  const btn = $("btnKirim");
+  const statusVal = $("status").value;
+
+  // Otomatis sertakan data MDN yang sudah diketik meski lupa klik "+ Tambah ke Daftar MDN"
+  const pendingMdn = $("inMdn").value.trim();
+  const pendingNama = $("inCustName").value.trim();
+  const pendingWa = $("inCustWa").value.trim();
+  if (statusVal === "KERJA" && (pendingMdn || pendingNama || pendingWa)) {
+    if (!pendingMdn || !pendingNama || !pendingWa) {
+      return setNotif("Data MDN terjual belum lengkap. Isi MDN, nama pelanggan, dan no. WA — atau kosongkan jika tidak dipakai.", "err");
+    }
+    draftMdn.push({ mdn: pendingMdn, namaPelanggan: pendingNama, noWa: pendingWa });
+    $("inMdn").value = ""; $("inCustName").value = ""; $("inCustWa").value = "";
+    renderDraftMdn();
+  }
+
   const payload = {
     promotor: $("promotor").value,
     date: $("tanggal").value,
-    status: $("status").value,
+    status: statusVal,
     idBts: $("idBts").value.trim(),
     reguler: $("reguler").value || 0,
     seeding: $("seeding").value || 0,
-    topup: $("topup").value || 0
+    topup: $("topup").value || 0,
+    mdnEntries: [...draftMdn]
   };
   if (!payload.promotor) return setNotif("Pilih nama promotor terlebih dahulu.", "err");
   localStorage.setItem("pw_last_promotor", payload.promotor);
 
+  btn.disabled = true;
+  btn.textContent = "Mengirim...";
   setNotif("Mengirim ke Daily Report...");
   try {
     const out = await postPayload(payload);
     if (!out.ok) throw new Error(out.error || "Gagal simpan");
-    if (out.summary) { APP.summary = out.summary; renderRekap(); }
+    if (out.summary) APP.summary = out.summary;
+    if (out.existingRecords) APP.existingRecords = out.existingRecords;
+    if (out.logbook) APP.logbook = out.logbook;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
     $("reguler").value = ""; $("seeding").value = ""; $("topup").value = "";
+    draftMdn = [];
+    renderDraftMdn();
+    renderLogbook();
+    renderRekap();
+    checkExistingData();
     setNotif(out.message || "Berhasil tersimpan.", "ok");
   } catch (e) {
     const q = getQueue();
     q.push(payload);
     saveQueue(q);
-    setNotif("Sinyal bermasalah. Data disimpan di antrean offline (" + q.length + "). " + e.message, "err");
+    setNotif("Sinyal bermasalah. Disimpan di antrean offline (" + q.length + "). " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Kirim ke Daily Report";
+  }
+};
+
+$("btnSaveLogbook").onclick = async () => {
+  const btn = $("btnSaveLogbook");
+  const payload = {
+    action: "add_logbook",
+    promotor: $("promotor").value || localStorage.getItem("pw_last_promotor") || "",
+    date: $("tanggal").value || todayIso(),
+    idBts: $("idBts").value.trim(),
+    mdn: $("lbMdn").value.trim(),
+    namaPelanggan: $("lbNama").value.trim(),
+    noWa: $("lbWa").value.trim()
+  };
+  if (!payload.mdn || !payload.namaPelanggan || !payload.noWa) {
+    return setNotif("Isi MDN, nama pelanggan, dan no. WA pelanggan.", "err");
+  }
+  btn.disabled = true;
+  btn.textContent = "Menyimpan...";
+  try {
+    const out = await postPayload(payload);
+    if (!out.ok) throw new Error(out.error || "Gagal simpan logbook");
+    if (out.logbook) APP.logbook = out.logbook;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+    $("lbMdn").value = ""; $("lbNama").value = ""; $("lbWa").value = "";
+    renderLogbook();
+    setNotif(out.message || "Logbook tersimpan.", "ok");
+  } catch (e) {
+    setNotif("Gagal simpan logbook: " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Simpan ke Logbook MDN";
   }
 };
 
 $("btnSyncQueue").onclick = async () => {
   const q = getQueue();
   if (!q.length) return setNotif("Antrean offline kosong.", "ok");
+  const btn = $("btnSyncQueue");
+  btn.disabled = true;
   const sisa = [];
   let sukses = 0;
   for (const item of q) {
     try {
       const out = await postPayload(item);
-      if (out.ok) { sukses++; if (out.summary) APP.summary = out.summary; }
-      else sisa.push(item);
+      if (out.ok) {
+        sukses++;
+        if (out.summary) APP.summary = out.summary;
+        if (out.existingRecords) APP.existingRecords = out.existingRecords;
+        if (out.logbook) APP.logbook = out.logbook;
+      } else sisa.push(item);
     } catch { sisa.push(item); }
   }
+  btn.disabled = false;
   saveQueue(sisa);
+  localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
+  renderLogbook();
   renderRekap();
+  checkExistingData();
   setNotif(`Sinkron selesai: ${sukses} terkirim, ${sisa.length} tersisa.`, sisa.length ? "err" : "ok");
 };
 
-$("btnCopyWa").onclick = () => {
-  const s = APP.summary || {};
-  const lines = [
-    `*LAPORAN DAILY REPORT PROMOTOR*`,
-    `Tanggal Update: ${todayIso()}`,
-    `Total Reguler: ${s.totalReguler || 0}`,
-    `Total Seeding: ${s.totalSeeding || 0}`,
-    `Total Topup: ${s.totalTopup || 0} (${s.topupPct || "0%"})`,
-    ``,
-    ...((s.perPromotor || []).map(p => `- ${p.name}: Reg ${p.reguler} | Seed ${p.seeding} | Top ${p.topup}`))
-  ];
-  navigator.clipboard.writeText(lines.join("\n"))
-    .then(() => setNotif("Laporan WA disalin!", "ok"))
-    .catch(() => setNotif("Gagal menyalin otomatis.", "err"));
+$("btnCopyHarian").onclick = () => {
+  copyTextSafe(buildWaHarianText())
+    .then(() => setNotif("Laporan Harian WA disalin!", "ok"))
+    .catch(() => setNotif("Gagal menyalin laporan harian.", "err"));
 };
 
-$("btnRefresh").onclick = fetchInit;
-$("promotor").onchange = applyMatrixSuggestion;
-$("tanggal").onchange = applyMatrixSuggestion;
+$("btnCopyTotal").onclick = () => {
+  copyTextSafe(buildWaTotalText())
+    .then(() => setNotif("Laporan Total WA disalin!", "ok"))
+    .catch(() => setNotif("Gagal menyalin laporan total.", "err"));
+};
+
+$("btnShareWaHarian").onclick = () => {
+  const url = "https://wa.me/?text=" + encodeURIComponent(buildWaHarianText());
+  window.location.href = url;
+};
+
+$("btnRefresh").onclick = () => fetchInit($("rekapTanggal").value);
+$("rekapTanggal").onchange = () => fetchSummaryByDate($("rekapTanggal").value);
+$("promotor").onchange = () => { applyMatrixSuggestion(); checkExistingData(); };
+$("tanggal").onchange = () => { applyMatrixSuggestion(); checkExistingData(); };
 $("status").onchange = toggleStatusFields;
 $("cariBts").oninput = renderBtsList;
+$("cariLogbook").oninput = renderLogbook;
+
+function switchTab(targetId) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === targetId));
+  ["tabInput", "tabLogbook", "tabBts", "tabRekap"].forEach(id => $(id).classList.toggle("hidden", id !== targetId));
+}
 
 document.querySelectorAll(".tabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    ["tabInput", "tabBts", "tabRekap"].forEach(id => $(id).classList.toggle("hidden", id !== btn.dataset.tab));
-  };
+  btn.onclick = () => switchTab(btn.dataset.tab);
 });
 
-$("tanggal").value = todayIso();
-fetchInit();
+const tdy = todayIso();
+$("tanggal").value = tdy;
+$("rekapTanggal").value = tdy;
+fetchInit(tdy);
 </script>
 </body>
 </html>
