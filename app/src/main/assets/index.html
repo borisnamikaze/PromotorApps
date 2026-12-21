@@ -130,6 +130,8 @@
   <section id="tabLogbook" class="hidden">
     <div class="card">
       <div class="sec-title">Tambah Logbook MDN Langsung</div>
+      <label style="margin-top:0;">Promotor Pemilik Logbook</label>
+      <select id="lbPromotor" style="margin-bottom:6px;"></select>
       <input type="tel" id="lbMdn" placeholder="MDN terjual (08...)" style="margin-bottom:6px;" />
       <div class="row2" style="margin-bottom:6px;">
         <input type="text" id="lbNama" placeholder="Nama pelanggan" />
@@ -139,8 +141,9 @@
     </div>
 
     <div class="card">
-      <label style="margin-top:0;">Cari Konsumen / MDN / Promotor</label>
-      <input type="text" id="cariLogbook" placeholder="Ketik nama, MDN, atau WA..." />
+      <div class="sec-title">Filter Logbook per Promotor (<span id="lbCount">0</span> data)</div>
+      <select id="filterLbPromotor" style="margin-bottom:8px;"></select>
+      <input type="text" id="cariLogbook" placeholder="Cari nama konsumen, MDN, atau WA..." />
       <div id="logbookList" style="margin-top:8px;"></div>
     </div>
   </section>
@@ -157,8 +160,16 @@
   <!-- TAB 4: REKAP & WA -->
   <section id="tabRekap" class="hidden">
     <div class="card" style="padding:10px 14px;">
-      <label style="margin-top:0;">Tanggal Laporan Harian</label>
-      <input type="date" id="rekapTanggal" />
+      <div class="row2">
+        <div>
+          <label style="margin-top:0;">Tanggal Laporan</label>
+          <input type="date" id="rekapTanggal" />
+        </div>
+        <div>
+          <label style="margin-top:0;">Filter Promotor</label>
+          <select id="filterRekapPromotor"></select>
+        </div>
+      </div>
     </div>
 
     <div class="kpi-grid">
@@ -295,6 +306,37 @@ function fallbackCopy(text) {
   });
 }
 
+function openWa(phone, text) {
+  const enc = encodeURIComponent(text);
+  const waNum = phone ? normalizeWa(phone) : "";
+  const deepUrl = waNum
+    ? `whatsapp://send?phone=${waNum}&text=${enc}`
+    : `whatsapp://send?text=${enc}`;
+  const webUrl = waNum
+    ? `https://api.whatsapp.com/send?phone=${waNum}&text=${enc}`
+    : `https://api.whatsapp.com/send?text=${enc}`;
+
+  copyTextSafe(text).catch(() => {});
+
+  try {
+    const a = document.createElement("a");
+    a.href = deepUrl;
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch {
+    window.location.href = webUrl;
+  }
+
+  setTimeout(() => {
+    if (document.hasFocus()) {
+      window.location.href = webUrl;
+    }
+  }, 600);
+}
+
 function getQueue() {
   try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); } catch { return []; }
 }
@@ -331,12 +373,35 @@ function parseGasJson(text, status) {
   }
 }
 
-function renderAll() {
+function renderPromotorSelects() {
+  const opts = APP.promotors.map(p => `<option value="${p.name}">${p.name}${p.salesCode ? " (" + p.salesCode + ")" : ""}</option>`).join("");
+  const lastP = localStorage.getItem("pw_last_promotor") || "";
+
   const pSel = $("promotor");
-  const prevP = pSel.value || localStorage.getItem("pw_last_promotor") || "";
-  pSel.innerHTML = `<option value="">-- Pilih Promotor --</option>` +
-    APP.promotors.map(p => `<option value="${p.name}">${p.name}${p.salesCode ? " (" + p.salesCode + ")" : ""}</option>`).join("");
+  const prevP = pSel.value || lastP;
+  pSel.innerHTML = `<option value="">-- Pilih Promotor --</option>` + opts;
   if (prevP) pSel.value = prevP;
+
+  const lbPSel = $("lbPromotor");
+  const prevLbP = lbPSel.value || lastP;
+  lbPSel.innerHTML = `<option value="">-- Pilih Promotor --</option>` + opts;
+  if (prevLbP) lbPSel.value = prevLbP;
+
+  const fLb = $("filterLbPromotor");
+  const prevFLb = fLb.value;
+  fLb.innerHTML = `<option value="">Semua Promotor</option>` +
+    APP.promotors.map(p => `<option value="${p.name}">${p.name}</option>`).join("");
+  if (prevFLb) fLb.value = prevFLb;
+
+  const fRk = $("filterRekapPromotor");
+  const prevFRk = fRk.value;
+  fRk.innerHTML = `<option value="">Semua Promotor</option>` +
+    APP.promotors.map(p => `<option value="${p.name}">${p.name}</option>`).join("");
+  if (prevFRk) fRk.value = prevFRk;
+}
+
+function renderAll() {
+  renderPromotorSelects();
 
   $("btsDataList").innerHTML = APP.btsList.map(b =>
     `<option value="${b.shortId}">${[b.kecamatan, b.kelurahan].filter(Boolean).join(" - ")}</option>`
@@ -420,7 +485,7 @@ function renderBtsList() {
       <div><b>${b.shortId}</b><small>${desc}</small></div>
       <div class="actions">
         <button type="button" class="badge badge-ok" onclick="pilihBts('${b.shortId.replace(/'/g, "\\'")}')">Pilih</button>
-        <a class="badge" href="${mapUrl}">Buka Maps</a>
+        <a class="badge" href="${mapUrl}" target="_blank" rel="noopener">Buka Maps</a>
       </div>
     </div>`;
   }).join("") : `<p style="font-size:13px;color:#6b7280;">Tidak ada BTS yang cocok.</p>`;
@@ -435,16 +500,18 @@ window.pilihBts = shortId => {
 };
 
 function renderLogbook() {
+  const filterP = normName($("filterLbPromotor").value || "");
   const q = ($("cariLogbook").value || "").toLowerCase();
-  const rows = (APP.logbook || []).filter(l =>
-    (l.mdn + " " + l.namaPelanggan + " " + l.noWa + " " + l.promotor + " " + l.idBts).toLowerCase().includes(q)
-  );
+  const rows = (APP.logbook || []).filter(l => {
+    if (filterP && normName(l.promotor) !== filterP) return false;
+    if (!q) return true;
+    return (l.mdn + " " + l.namaPelanggan + " " + l.noWa + " " + l.promotor + " " + l.idBts).toLowerCase().includes(q);
+  });
+
+  $("lbCount").textContent = rows.length;
   $("logbookList").innerHTML = rows.length ? rows.map(l => {
-    const wa = normalizeWa(l.noWa);
-    const msg = encodeURIComponent(
-      `Halo Kak ${l.namaPelanggan}, terima kasih sudah membeli nomor ${l.mdn}${l.tanggal ? " pada " + l.tanggal : ""}. Jangan lupa isi ulang pulsa/paket datanya agar kartu tetap aktif dan layanan makin lancar ya!`
-    );
     const isDone = String(l.statusPengingat).toUpperCase() === "SUDAH";
+    const safeId = String(l.id || "").replace(/'/g, "\\'");
     return `<div class="item">
       <div>
         <b>${l.mdn} — ${l.namaPelanggan}</b>
@@ -452,15 +519,28 @@ function renderLogbook() {
         <small>${isDone ? "Sudah diingatkan (" + (l.terakhirDiingatkan || "") + ")" : "Belum diingatkan"}</small>
       </div>
       <div class="actions">
-        <a class="badge badge-ok" href="https://wa.me/${wa}?text=${msg}" onclick="tandaiDiingatkan('${l.id}')">Ingatkan WA</a>
+        <button type="button" class="badge badge-ok" onclick="ingatkanWa('${safeId}')">Ingatkan WA</button>
       </div>
     </div>`;
-  }).join("") : `<p style="font-size:13px;color:#6b7280;">Belum ada data logbook MDN.</p>`;
+  }).join("") : `<p style="font-size:13px;color:#6b7280;">Belum ada data logbook MDN${filterP ? " untuk " + filterP : ""}.</p>`;
 }
 
-window.tandaiDiingatkan = async id => {
+window.ingatkanWa = async id => {
+  const l = (APP.logbook || []).find(item => String(item.id) === String(id));
+  if (!l) return setNotif("Data logbook tidak ditemukan.", "err");
+
+  const namaPromotor = String(
+    l.promotor || $("lbPromotor").value || $("promotor").value || localStorage.getItem("pw_last_promotor") || ""
+  ).trim();
+
+  const sapaanPengirim = namaPromotor ? `, saya *${namaPromotor}*` : "";
+  const msg = `Halo Kak ${l.namaPelanggan}${sapaanPengirim}. Terima kasih sudah membeli nomor ${l.mdn}${l.tanggal ? " pada " + l.tanggal : ""}. Jangan lupa isi ulang pulsa/paket datanya agar kartu tetap aktif dan layanan makin lancar ya!${namaPromotor ? `\n\nSalam,\n${namaPromotor}` : ""}`;
+
+  openWa(l.noWa, msg);
+  setNotif(`Membuka WhatsApp ke ${l.namaPelanggan} (${l.noWa}). Pesan juga disalin ke clipboard.`, "ok");
+
   try {
-    const out = await postPayload({ action: "mark_reminded", id });
+    const out = await postPayload({ action: "mark_reminded", id: l.id });
     if (out.ok && out.logbook) {
       APP.logbook = out.logbook;
       localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
@@ -469,11 +549,43 @@ window.tandaiDiingatkan = async id => {
   } catch {}
 };
 
-function renderRekap() {
+function getFilteredRekap() {
   const s = APP.summary || {};
   const d = s.daily || { date: $("rekapTanggal").value || todayIso(), totalReguler: 0, totalSeeding: 0, totalTopup: 0, topupPct: "0%", sudahLapor: [], belumLapor: [], izinOff: [] };
+  const fName = normName($("filterRekapPromotor").value || "");
 
-  $("lblDailyDate").textContent = d.date || todayIso();
+  if (!fName) {
+    return { filterName: "", daily: d, monthly: s };
+  }
+
+  const sudah = (d.sudahLapor || []).filter(p => normName(p.name) === fName);
+  const belum = (d.belumLapor || []).filter(nm => normName(nm) === fName);
+  const izin = (d.izinOff || []).filter(p => normName(p.name) === fName);
+
+  const dReg = sudah.reduce((a, b) => a + (Number(b.reguler) || 0), 0);
+  const dSeed = sudah.reduce((a, b) => a + (Number(b.seeding) || 0), 0);
+  const dTop = sudah.reduce((a, b) => a + (Number(b.topup) || 0), 0);
+  const dDenom = dReg + dSeed;
+  const dPct = dDenom > 0 ? ((dTop / dDenom) * 100).toFixed(1) + "%" : "0%";
+
+  const perP = (s.perPromotor || []).filter(p => normName(p.name) === fName);
+  const mReg = perP.reduce((a, b) => a + (Number(b.reguler) || 0), 0);
+  const mSeed = perP.reduce((a, b) => a + (Number(b.seeding) || 0), 0);
+  const mTop = perP.reduce((a, b) => a + (Number(b.topup) || 0), 0);
+  const mDenom = mReg + mSeed;
+  const mPct = mDenom > 0 ? ((mTop / mDenom) * 100).toFixed(1) + "%" : "0%";
+
+  return {
+    filterName: fName,
+    daily: { date: d.date, totalReguler: dReg, totalSeeding: dSeed, totalTopup: dTop, topupPct: dPct, sudahLapor: sudah, belumLapor: belum, izinOff: izin },
+    monthly: { totalReguler: mReg, totalSeeding: mSeed, totalTopup: mTop, topupPct: mPct, perPromotor: perP }
+  };
+}
+
+function renderRekap() {
+  const { daily: d, monthly: s, filterName } = getFilteredRekap();
+
+  $("lblDailyDate").textContent = (d.date || todayIso()) + (filterName ? " • " + filterName : "");
   $("dReg").textContent = d.totalReguler || 0;
   $("dSeed").textContent = d.totalSeeding || 0;
   $("dTop").textContent = d.totalTopup || 0;
@@ -613,9 +725,10 @@ $("btnSavePromotor").onclick = async () => {
 };
 
 function buildWaHarianText() {
-  const d = (APP.summary && APP.summary.daily) || {};
+  const { daily: d, filterName } = getFilteredRekap();
+  const title = filterName ? `*LAPORAN HARIAN — ${filterName}*` : `*LAPORAN HARIAN PROMOTOR*`;
   const lines = [
-    `*LAPORAN HARIAN PROMOTOR*`,
+    title,
     `Tanggal: ${d.date || $("rekapTanggal").value || todayIso()}`,
     `Reguler: ${d.totalReguler || 0} | Seeding: ${d.totalSeeding || 0} | Topup: ${d.totalTopup || 0} (${d.topupPct || "0%"})`,
     ``,
@@ -634,9 +747,10 @@ function buildWaHarianText() {
 }
 
 function buildWaTotalText() {
-  const s = APP.summary || {};
+  const { monthly: s, filterName } = getFilteredRekap();
+  const title = filterName ? `*REKAP TOTAL — ${filterName}*` : `*REKAP TOTAL DAILY REPORT PROMOTOR*`;
   const lines = [
-    `*REKAP TOTAL DAILY REPORT PROMOTOR*`,
+    title,
     `Update: ${todayIso()}`,
     `Total Reguler: ${s.totalReguler || 0}`,
     `Total Seeding: ${s.totalSeeding || 0}`,
@@ -726,7 +840,6 @@ $("btnKirim").onclick = async () => {
   const btn = $("btnKirim");
   const statusVal = $("status").value;
 
-  // Otomatis sertakan data MDN yang sudah diketik meski lupa klik "+ Tambah ke Daftar MDN"
   const pendingMdn = $("inMdn").value.trim();
   const pendingNama = $("inCustName").value.trim();
   const pendingWa = $("inCustWa").value.trim();
@@ -782,9 +895,12 @@ $("btnKirim").onclick = async () => {
 
 $("btnSaveLogbook").onclick = async () => {
   const btn = $("btnSaveLogbook");
+  const promotorVal = $("lbPromotor").value || $("promotor").value || localStorage.getItem("pw_last_promotor") || "";
+  if (!promotorVal) return setNotif("Pilih nama promotor untuk logbook ini.", "err");
+
   const payload = {
     action: "add_logbook",
-    promotor: $("promotor").value || localStorage.getItem("pw_last_promotor") || "",
+    promotor: promotorVal,
     date: $("tanggal").value || todayIso(),
     idBts: $("idBts").value.trim(),
     mdn: $("lbMdn").value.trim(),
@@ -802,6 +918,7 @@ $("btnSaveLogbook").onclick = async () => {
     if (out.logbook) APP.logbook = out.logbook;
     localStorage.setItem(CACHE_KEY, JSON.stringify(APP));
     $("lbMdn").value = ""; $("lbNama").value = ""; $("lbWa").value = "";
+    $("filterLbPromotor").value = promotorVal;
     renderLogbook();
     setNotif(out.message || "Logbook tersimpan.", "ok");
   } catch (e) {
@@ -852,8 +969,9 @@ $("btnCopyTotal").onclick = () => {
 };
 
 $("btnShareWaHarian").onclick = () => {
-  const url = "https://wa.me/?text=" + encodeURIComponent(buildWaHarianText());
-  window.location.href = url;
+  const text = buildWaHarianText();
+  openWa("", text);
+  setNotif("Membuka WhatsApp... Pesan laporan juga disalin ke clipboard.", "ok");
 };
 
 $("btnRefresh").onclick = () => fetchInit($("rekapTanggal").value);
@@ -863,6 +981,8 @@ $("tanggal").onchange = () => { applyMatrixSuggestion(); checkExistingData(); };
 $("status").onchange = toggleStatusFields;
 $("cariBts").oninput = renderBtsList;
 $("cariLogbook").oninput = renderLogbook;
+$("filterLbPromotor").onchange = renderLogbook;
+$("filterRekapPromotor").onchange = renderRekap;
 
 function switchTab(targetId) {
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === targetId));
